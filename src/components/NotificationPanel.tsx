@@ -31,7 +31,7 @@ function typeIcon(type: AppNotification['type']) {
 }
 
 export function NotificationPanel({ maxItems = 5, showTitle = true, className = '' }: NotificationPanelProps) {
-  const { currentUser, notifications, markNotificationRead, navigate, getMyNotifications } = useStore()
+  const { currentUser, markNotificationRead, navigate, getMyNotifications } = useStore()
   if (!currentUser) return null
 
   const mine = getMyNotifications(currentUser.id, currentUser.role, currentUser.region)

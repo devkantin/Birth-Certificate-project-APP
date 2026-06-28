@@ -1,4 +1,4 @@
-import { Globe, BookOpen, ChevronRight, Gavel, Scale, CheckCircle, Shield } from 'lucide-react'
+import { Globe, BookOpen, ChevronRight, Gavel, Scale, CheckCircle, Shield, Server } from 'lucide-react'
 import { useStore } from '../../store/useStore'
 import { Layout, PageHeader, StatCard } from '../../components/layout/Layout'
 import { Button } from '../../components/ui/Button'
@@ -9,12 +9,13 @@ import { REGIONS, REGION_CODES } from '../../data/cameroon'
 import type { CameroonRegion } from '../../types'
 
 export function SuperAdminDashboard() {
-  const { reports, certificates, courtOrders, auditLog, navigate } = useStore()
+  const { reports, certificates, courtOrders, auditLog, navigate, deathCertificates, marriageCertificates, countryTenants } = useStore()
 
   const totalCerts = certificates.length
-  const totalReports = reports.length
+
   const pendingReports = reports.filter(r => r.status === 'pending' || r.status === 'under_review').length
   const pendingOrders = courtOrders.filter(o => o.status === 'pending')
+  const liveCountries = countryTenants.filter(t => t.status === 'live' || t.status === 'trial').length
 
   return (
     <Layout>
@@ -23,20 +24,41 @@ export function SuperAdminDashboard() {
           title="National Overview / Vue Nationale"
           subtitle="BUNEC — Bureau National de l'État Civil du Cameroun — All 10 Regions"
           actions={
-            <Button variant="outline" onClick={() => navigate('audit-trail')}>
-              <BookOpen size={16} /> Full Audit Trail
-            </Button>
+            <div className="flex gap-2">
+              <Button variant="outline" onClick={() => navigate('platform-dashboard')}>
+                <Server size={16} /> Platform
+              </Button>
+              <Button variant="outline" onClick={() => navigate('audit-trail')}>
+                <BookOpen size={16} /> Audit Trail
+              </Button>
+            </div>
           }
         />
 
         {/* Urgent alert banners */}
         <AlertBanner />
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-          <StatCard label="Total Certificates" value={totalCerts} color="green" sub="All regions" />
-          <StatCard label="Total Reports" value={totalReports} color="blue" sub="All regions" />
-          <StatCard label="Pending Review" value={pendingReports} color="yellow" sub="Needs attention" />
-          <StatCard label="Pending Court Orders" value={pendingOrders.length} color="purple" sub={pendingOrders.length > 0 ? 'Your action required' : 'All applied'} />
+        <div className="grid grid-cols-2 lg:grid-cols-6 gap-4 mb-6">
+          <StatCard label="Birth Certs" value={totalCerts} color="green" sub="All regions" />
+          <StatCard label="Death Certs" value={deathCertificates.length} color="gray" sub="All regions" />
+          <StatCard label="Marriage Certs" value={marriageCertificates.length} color="purple" sub="All regions" />
+          <StatCard label="Pending Reports" value={pendingReports} color="yellow" sub="Needs attention" />
+          <StatCard label="Pending Court Orders" value={pendingOrders.length} color="red" sub={pendingOrders.length > 0 ? 'Action required' : 'All applied'} />
+          <StatCard label="Countries on Platform" value={liveCountries} color="blue" sub="Live & trial" />
+        </div>
+
+        {/* Platform banner */}
+        <div className="bg-gradient-to-r from-gray-900 to-gov-900 rounded-xl p-4 mb-5 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <Globe size={20} className="text-cm-green" />
+            <div>
+              <p className="text-white font-semibold text-sm">CivilChain Platform — {liveCountries} countries active</p>
+              <p className="text-white/50 text-xs">Cameroon (live) · Senegal (trial) · Côte d'Ivoire (onboarding) · DRC + Gabon (pipeline)</p>
+            </div>
+          </div>
+          <Button size="sm" variant="outline" className="!border-white/20 !text-white hover:!bg-white/10" onClick={() => navigate('platform-dashboard')}>
+            Platform Dashboard →
+          </Button>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
@@ -59,8 +81,6 @@ export function SuperAdminDashboard() {
                 <div className="divide-y divide-gray-100">
                   {pendingOrders.map(order => {
                     const cert = certificates.find(c => c.id === order.certificateId)
-                    const isConfirming = confirmId === order.id
-                    const isApplying = applyingId === order.id
                     return (
                       <div key={order.id} className="p-5">
                         <div className="flex items-start justify-between gap-4">

@@ -1,4 +1,4 @@
-import { Search, CheckCircle, ChevronRight } from 'lucide-react'
+import { Search, CheckCircle, ChevronRight, Cross, Heart } from 'lucide-react'
 import { useStore } from '../../store/useStore'
 import { Layout, PageHeader, StatCard } from '../../components/layout/Layout'
 import { Button } from '../../components/ui/Button'
@@ -7,7 +7,7 @@ import { NotificationPanel, AlertBanner } from '../../components/NotificationPan
 import { formatDateTime } from '../../utils/format'
 
 export function AdminDashboard() {
-  const { currentUser, reports, certificates, navigate } = useStore()
+  const { currentUser, reports, certificates, deathReports, deathCertificates, marriageReports, marriageCertificates, navigate } = useStore()
 
   const regionReports = currentUser?.region
     ? reports.filter(r => r.reporter.region === currentUser.region)
@@ -18,9 +18,27 @@ export function AdminDashboard() {
   const registered = regionReports.filter(r => r.status === 'registered').length
   const rejected = regionReports.filter(r => r.status === 'rejected').length
 
+  const regionDeathReports = currentUser?.region
+    ? deathReports.filter(r => r.region === currentUser.region)
+    : deathReports
+  const pendingDeaths = regionDeathReports.filter(r => r.status === 'pending' || r.status === 'under_review').length
+
+  const regionMarriageReports = currentUser?.region
+    ? marriageReports.filter(r => r.region === currentUser.region)
+    : marriageReports
+  const pendingMarriages = regionMarriageReports.filter(r => r.status === 'pending' || r.status === 'under_review').length
+
   const regionCerts = currentUser?.region
     ? certificates.filter(c => c.region === currentUser.region)
     : certificates
+
+  const regionDeathCerts = currentUser?.region
+    ? deathCertificates.filter(c => c.region === currentUser.region)
+    : deathCertificates
+
+  const regionMarriageCerts = currentUser?.region
+    ? marriageCertificates.filter(c => c.region === currentUser.region)
+    : marriageCertificates
 
   const pendingList = regionReports
     .filter(r => r.status === 'pending' || r.status === 'under_review')
@@ -45,12 +63,30 @@ export function AdminDashboard() {
 
         <AlertBanner />
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-          <StatCard label="Pending Review" value={pending} color="yellow" sub="Awaiting review" />
+        <div className="grid grid-cols-2 lg:grid-cols-6 gap-4 mb-6">
+          <StatCard label="Pending Review" value={pending} color="yellow" sub="Birth reports" />
           <StatCard label="Under Review" value={underReview} color="blue" sub="In progress" />
-          <StatCard label="Registered" value={registered} color="green" sub="Certificates issued" />
+          <StatCard label="Registered" value={registered} color="green" sub="Birth certs" />
           <StatCard label="Rejected" value={rejected} color="red" sub="This region" />
+          <StatCard label="Death Reports" value={pendingDeaths} color="gray" sub={`${regionDeathCerts.length} certs issued`} />
+          <StatCard label="Marriage Reports" value={pendingMarriages} color="purple" sub={`${regionMarriageCerts.length} certs issued`} />
         </div>
+
+        {/* Quick links for new modules */}
+        {(pendingDeaths > 0 || pendingMarriages > 0) && (
+          <div className="flex gap-3 mb-4">
+            {pendingDeaths > 0 && (
+              <button onClick={() => navigate('review-death-report')} className="flex items-center gap-2 px-4 py-2 bg-gray-50 border border-gray-200 rounded-lg text-xs font-semibold text-gray-700 hover:bg-gray-100 transition">
+                <Cross size={14} /> {pendingDeaths} pending death report{pendingDeaths > 1 ? 's' : ''}
+              </button>
+            )}
+            {pendingMarriages > 0 && (
+              <button onClick={() => navigate('review-marriage-report')} className="flex items-center gap-2 px-4 py-2 bg-pink-50 border border-pink-100 rounded-lg text-xs font-semibold text-pink-700 hover:bg-pink-100 transition">
+                <Heart size={14} /> {pendingMarriages} pending marriage report{pendingMarriages > 1 ? 's' : ''}
+              </button>
+            )}
+          </div>
+        )}
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Left 2/3: pending reports + recent certs */}

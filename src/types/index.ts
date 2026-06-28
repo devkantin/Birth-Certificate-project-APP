@@ -128,6 +128,159 @@ export interface BirthCertificate {
   status: 'active' | 'amended'
 }
 
+// ── DEATH CERTIFICATE ────────────────────────────────────────────────────────
+
+export interface DeceasedInfo {
+  firstName: string
+  lastName: string
+  nationalId: string
+  dateOfBirth: string
+  gender: 'male' | 'female'
+  nationality: string
+  occupation: string
+  address: string
+  region: CameroonRegion
+  maritalStatus: 'single' | 'married' | 'widowed' | 'divorced'
+}
+
+export interface DeathReport {
+  id: string
+  reportNumber: string
+  deceased: DeceasedInfo
+  dateOfDeath: string
+  timeOfDeath: string
+  placeOfDeath: string
+  causeOfDeath: string
+  mannerOfDeath: 'natural' | 'accident' | 'homicide' | 'suicide' | 'undetermined'
+  informant: { name: string; relationship: string; nationalId: string; phone: string; address: string }
+  reporter: ReporterInfo
+  witnesses: [Witness, Witness]
+  submittedAt: string
+  status: ReportStatus
+  adminNotes: string
+  reviewedBy: string
+  reviewedAt: string
+  rejectionReason: string
+  submittedByUserId: string
+  region: CameroonRegion
+}
+
+export interface DeathCertificate {
+  id: string
+  certificateNumber: string
+  reportId: string
+  deceased: DeceasedInfo
+  dateOfDeath: string
+  timeOfDeath: string
+  placeOfDeath: string
+  causeOfDeath: string
+  mannerOfDeath: string
+  informant: { name: string; relationship: string; nationalId: string; phone: string; address: string }
+  reporter: ReporterInfo
+  witnesses: [Witness, Witness]
+  issuedAt: string
+  issuedBy: string
+  issuedByName: string
+  region: CameroonRegion
+  hash: string
+  previousHash: string
+  chainIndex: number
+  status: 'active' | 'amended'
+}
+
+// ── MARRIAGE CERTIFICATE ─────────────────────────────────────────────────────
+
+export interface SpouseInfo {
+  firstName: string
+  lastName: string
+  nationalId: string
+  dateOfBirth: string
+  nationality: string
+  occupation: string
+  address: string
+  region: CameroonRegion
+  phone: string
+  maritalStatusBefore: 'single' | 'divorced' | 'widowed'
+  fatherName: string
+  motherName: string
+}
+
+export interface MarriageReport {
+  id: string
+  reportNumber: string
+  spouse1: SpouseInfo
+  spouse2: SpouseInfo
+  dateOfMarriage: string
+  placeOfMarriage: string
+  typeOfMarriage: 'civil' | 'customary' | 'religious'
+  officiantName: string
+  officiantTitle: string
+  witnesses: [Witness, Witness]
+  submittedAt: string
+  status: ReportStatus
+  adminNotes: string
+  reviewedBy: string
+  reviewedAt: string
+  rejectionReason: string
+  submittedByUserId: string
+  region: CameroonRegion
+}
+
+export interface MarriageCertificate {
+  id: string
+  certificateNumber: string
+  reportId: string
+  spouse1: SpouseInfo
+  spouse2: SpouseInfo
+  dateOfMarriage: string
+  placeOfMarriage: string
+  typeOfMarriage: string
+  officiantName: string
+  officiantTitle: string
+  witnesses: [Witness, Witness]
+  issuedAt: string
+  issuedBy: string
+  issuedByName: string
+  region: CameroonRegion
+  hash: string
+  previousHash: string
+  chainIndex: number
+  status: 'active' | 'amended'
+}
+
+// ── SAAS PLATFORM ────────────────────────────────────────────────────────────
+
+export type PlatformPlan = 'community' | 'starter' | 'government' | 'enterprise'
+export type DeploymentStatus = 'live' | 'trial' | 'onboarding' | 'pipeline'
+
+export interface CountryTenant {
+  id: string
+  name: string
+  code: string
+  flag: string
+  capital: string
+  population: number
+  languages: string[]
+  primaryColor: string
+  secondaryColor: string
+  plan: PlatformPlan
+  status: DeploymentStatus
+  deployedAt: string
+  contactEmail: string
+  adminCount: number
+  stats: {
+    births: number
+    deaths: number
+    marriages: number
+    regions: number
+    certificates: number
+  }
+  monthlyGrowth: number
+  uptime: number
+}
+
+// ── SHARED ───────────────────────────────────────────────────────────────────
+
 export interface AuthorizedChange {
   field: string
   fieldLabel: string
@@ -168,16 +321,9 @@ export interface AuditEntry {
 
 export type NotificationTarget = 'doctor' | 'hospital' | 'admin' | 'judge' | 'super_admin' | 'specific'
 export type NotificationType =
-  | 'report_submitted'
-  | 'report_approved'
-  | 'report_rejected'
-  | 'report_registered'
-  | 'certificate_issued'
-  | 'court_order_issued'
-  | 'court_order_applied'
-  | 'amendment_applied'
-  | 'verification_needed'
-  | 'system'
+  | 'report_submitted' | 'report_approved' | 'report_rejected' | 'report_registered'
+  | 'certificate_issued' | 'court_order_issued' | 'court_order_applied'
+  | 'amendment_applied' | 'verification_needed' | 'system'
 
 export interface AppNotification {
   id: string
@@ -200,11 +346,19 @@ export type View =
   | 'landing'
   | 'login'
   | 'register'
+  | 'platform-landing'
+  | 'platform-dashboard'
   | 'doctor-dashboard'
   | 'submit-report'
+  | 'submit-death-report'
+  | 'submit-marriage-report'
   | 'admin-dashboard'
   | 'review-report'
+  | 'review-death-report'
+  | 'review-marriage-report'
   | 'certificate-view'
+  | 'death-certificate-view'
+  | 'marriage-certificate-view'
   | 'judge-dashboard'
   | 'issue-court-order'
   | 'verify-certificate'

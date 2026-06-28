@@ -24,13 +24,14 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
   )
 }
 
-export function StatCard({ label, value, sub, color = 'blue' }: { label: string; value: string | number; sub?: string; color?: 'blue' | 'green' | 'red' | 'yellow' | 'purple' }) {
+export function StatCard({ label, value, sub, color = 'blue' }: { label: string; value: string | number; sub?: string; color?: 'blue' | 'green' | 'red' | 'yellow' | 'purple' | 'gray' }) {
   const colors = {
     blue:   'border-l-gov-700 bg-blue-50',
     green:  'border-l-cm-green bg-green-50',
     red:    'border-l-cm-red bg-red-50',
     yellow: 'border-l-cm-yellow bg-yellow-50',
     purple: 'border-l-purple-600 bg-purple-50',
+    gray:   'border-l-gray-400 bg-gray-50',
   }
   const textColors = {
     blue:   'text-gov-700',
@@ -38,6 +39,7 @@ export function StatCard({ label, value, sub, color = 'blue' }: { label: string;
     red:    'text-cm-red',
     yellow: 'text-yellow-700',
     purple: 'text-purple-700',
+    gray:   'text-gray-600',
   }
   return (
     <div className={`bg-white rounded-xl border-l-4 ${colors[color]} p-5 shadow-sm`}>

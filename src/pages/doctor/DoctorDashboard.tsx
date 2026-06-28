@@ -1,4 +1,4 @@
-import { FilePlus, Clock, CheckCircle, XCircle, FileText, ChevronRight } from 'lucide-react'
+import { FilePlus, Clock, CheckCircle, XCircle, FileText, ChevronRight, Cross } from 'lucide-react'
 import { useStore } from '../../store/useStore'
 import { Layout, PageHeader, StatCard } from '../../components/layout/Layout'
 import { Button } from '../../components/ui/Button'
@@ -7,9 +7,10 @@ import { NotificationPanel, AlertBanner } from '../../components/NotificationPan
 import { formatDateTime } from '../../utils/format'
 
 export function DoctorDashboard() {
-  const { currentUser, reports, navigate } = useStore()
+  const { currentUser, reports, deathReports, navigate } = useStore()
 
   const myReports = reports.filter(r => r.submittedByUserId === currentUser?.id)
+  const myDeathReports = deathReports.filter(r => r.submittedByUserId === currentUser?.id)
   const pending = myReports.filter(r => r.status === 'pending').length
   const underReview = myReports.filter(r => r.status === 'under_review').length
   const approved = myReports.filter(r => r.status === 'approved' || r.status === 'registered').length
@@ -24,19 +25,25 @@ export function DoctorDashboard() {
           title={`Bienvenue, ${currentUser?.name}`}
           subtitle={`${currentUser?.institutionName ?? ''} · ${currentUser?.region} Region`}
           actions={
-            <Button onClick={() => navigate('submit-report')} size="lg">
-              <FilePlus size={18} /> New Birth Report
-            </Button>
+            <div className="flex gap-2">
+              <Button variant="outline" onClick={() => navigate('submit-death-report')}>
+                <Cross size={16} /> Death Report
+              </Button>
+              <Button onClick={() => navigate('submit-report')} size="lg">
+                <FilePlus size={18} /> New Birth Report
+              </Button>
+            </div>
           }
         />
 
         <AlertBanner />
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
           <StatCard label="Pending Review" value={pending} color="yellow" />
           <StatCard label="Under Review" value={underReview} color="blue" />
           <StatCard label="Approved / Registered" value={approved} color="green" />
           <StatCard label="Rejected" value={rejected} color="red" />
+          <StatCard label="Death Reports" value={myDeathReports.length} color="gray" sub="Submitted" />
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

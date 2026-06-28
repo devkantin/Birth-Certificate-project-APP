@@ -3,8 +3,12 @@ import { persist } from 'zustand/middleware'
 import type {
   User, BirthReport, BirthCertificate, CourtOrder, AuditEntry,
   AppNotification, ReportStatus, View, CameroonRegion, VerificationStatus, UserRole,
+  DeathReport, DeathCertificate, MarriageReport, MarriageCertificate, CountryTenant,
 } from '../types'
-import { MOCK_USERS, MOCK_REPORTS, MOCK_CERTIFICATES, MOCK_COURT_ORDERS, MOCK_AUDIT_LOG, MOCK_NOTIFICATIONS } from '../data/mockData'
+import {
+  MOCK_USERS, MOCK_REPORTS, MOCK_CERTIFICATES, MOCK_COURT_ORDERS, MOCK_AUDIT_LOG, MOCK_NOTIFICATIONS,
+  MOCK_DEATH_REPORTS, MOCK_DEATH_CERTIFICATES, MOCK_MARRIAGE_REPORTS, MOCK_MARRIAGE_CERTIFICATES, MOCK_COUNTRY_TENANTS,
+} from '../data/mockData'
 import { generateHash } from '../utils/hash'
 import { generateCertificateNumber, generateReportNumber, generateOrderNumber } from '../utils/format'
 import { REGION_CODES } from '../data/cameroon'
@@ -14,6 +18,10 @@ interface NavigationParams {
   certificateId?: string
   courtOrderId?: string
   certificateNumber?: string
+  deathReportId?: string
+  deathCertificateId?: string
+  marriageReportId?: string
+  marriageCertificateId?: string
 }
 
 interface RegistryStore {
@@ -29,6 +37,10 @@ interface RegistryStore {
   selectedReportId: string | null
   selectedCertificateId: string | null
   selectedCourtOrderId: string | null
+  selectedDeathReportId: string | null
+  selectedDeathCertificateId: string | null
+  selectedMarriageReportId: string | null
+  selectedMarriageCertificateId: string | null
   navigate: (view: View, params?: NavigationParams) => void
 
   reports: BirthReport[]
@@ -39,12 +51,28 @@ interface RegistryStore {
 
   certificates: BirthCertificate[]
   registerCertificate: (reportId: string) => BirthCertificate | null
-  // Only super_admin can apply a court order
   applyCourtOrderToChain: (orderId: string) => { ok: boolean; reason?: string }
 
   courtOrders: CourtOrder[]
   addCourtOrder: (data: Omit<CourtOrder, 'id' | 'orderNumber' | 'status' | 'appliedAt' | 'appliedBy' | 'appliedByName'>) => CourtOrder
   rejectCourtOrder: (orderId: string, reason: string) => void
+
+  // Death module
+  deathReports: DeathReport[]
+  deathCertificates: DeathCertificate[]
+  addDeathReport: (data: Omit<DeathReport, 'id' | 'reportNumber' | 'submittedAt' | 'status' | 'adminNotes' | 'reviewedBy' | 'reviewedAt' | 'rejectionReason'>) => DeathReport
+  updateDeathReportStatus: (id: string, status: ReportStatus, notes?: string, rejectionReason?: string) => void
+  registerDeathCertificate: (reportId: string) => DeathCertificate | null
+
+  // Marriage module
+  marriageReports: MarriageReport[]
+  marriageCertificates: MarriageCertificate[]
+  addMarriageReport: (data: Omit<MarriageReport, 'id' | 'reportNumber' | 'submittedAt' | 'status' | 'adminNotes' | 'reviewedBy' | 'reviewedAt' | 'rejectionReason'>) => MarriageReport
+  updateMarriageReportStatus: (id: string, status: ReportStatus, notes?: string, rejectionReason?: string) => void
+  registerMarriageCertificate: (reportId: string) => MarriageCertificate | null
+
+  // SaaS platform
+  countryTenants: CountryTenant[]
 
   auditLog: AuditEntry[]
   addAudit: (entry: Omit<AuditEntry, 'id' | 'timestamp'>) => void
@@ -64,12 +92,21 @@ export const useStore = create<RegistryStore>()(
       reports: MOCK_REPORTS,
       certificates: MOCK_CERTIFICATES,
       courtOrders: MOCK_COURT_ORDERS,
+      deathReports: MOCK_DEATH_REPORTS,
+      deathCertificates: MOCK_DEATH_CERTIFICATES,
+      marriageReports: MOCK_MARRIAGE_REPORTS,
+      marriageCertificates: MOCK_MARRIAGE_CERTIFICATES,
+      countryTenants: MOCK_COUNTRY_TENANTS,
       auditLog: MOCK_AUDIT_LOG,
       notifications: MOCK_NOTIFICATIONS,
       currentView: 'landing',
       selectedReportId: null,
       selectedCertificateId: null,
       selectedCourtOrderId: null,
+      selectedDeathReportId: null,
+      selectedDeathCertificateId: null,
+      selectedMarriageReportId: null,
+      selectedMarriageCertificateId: null,
 
       login: (username, password) => {
         const user = get().users.find(u => u.username === username && u.password === password)
@@ -167,6 +204,10 @@ export const useStore = create<RegistryStore>()(
           selectedReportId: params.reportId ?? null,
           selectedCertificateId: params.certificateId ?? null,
           selectedCourtOrderId: params.courtOrderId ?? null,
+          selectedDeathReportId: params.deathReportId ?? null,
+          selectedDeathCertificateId: params.deathCertificateId ?? null,
+          selectedMarriageReportId: params.marriageReportId ?? null,
+          selectedMarriageCertificateId: params.marriageCertificateId ?? null,
         })
       },
 
@@ -422,6 +463,227 @@ export const useStore = create<RegistryStore>()(
         })
       },
 
+      // ── DEATH MODULE ─────────────────────────────────────────────────────────
+
+      addDeathReport: (data) => {
+        const { deathReports, currentUser } = get()
+        if (!currentUser) throw new Error('Not authenticated')
+        const seq = deathReports.length + 1
+        const newReport: DeathReport = {
+          ...data,
+          id: `drpt-${Date.now()}`,
+          reportNumber: `CMR-DTH-${new Date().getFullYear()}-${seq.toString().padStart(6, '0')}`,
+          submittedAt: new Date().toISOString(),
+          status: 'pending',
+          adminNotes: '', reviewedBy: '', reviewedAt: '', rejectionReason: '',
+        }
+        set(state => ({ deathReports: [...state.deathReports, newReport] }))
+        get().addAudit({
+          userId: currentUser.id, userName: currentUser.name, userRole: currentUser.role,
+          action: 'DEATH_REPORT_SUBMITTED', entityType: 'report', entityId: newReport.id,
+          details: `Death report ${newReport.reportNumber} submitted for ${newReport.deceased.firstName} ${newReport.deceased.lastName} (DOD ${newReport.dateOfDeath})`,
+          region: newReport.region,
+        })
+        get().addNotification({
+          type: 'report_submitted',
+          title: 'New Death Report Submitted',
+          message: `${currentUser.name} submitted ${newReport.reportNumber} for ${newReport.deceased.firstName} ${newReport.deceased.lastName}. Awaiting review.`,
+          targetRole: 'admin',
+          targetRegion: newReport.region,
+          entityId: newReport.id, entityType: 'report',
+          actionView: 'review-death-report', actionParams: { reportId: newReport.id },
+          priority: 'high',
+        })
+        return newReport
+      },
+
+      updateDeathReportStatus: (id, status, notes, rejectionReason) => {
+        const user = get().currentUser!
+        set(state => ({
+          deathReports: state.deathReports.map(r =>
+            r.id === id
+              ? { ...r, status, adminNotes: notes ?? r.adminNotes, rejectionReason: rejectionReason ?? r.rejectionReason, reviewedBy: user.id, reviewedAt: new Date().toISOString() }
+              : r,
+          ),
+        }))
+        const report = get().deathReports.find(r => r.id === id)!
+        get().addAudit({
+          userId: user.id, userName: user.name, userRole: user.role,
+          action: `DEATH_REPORT_${status.toUpperCase()}`,
+          entityType: 'report', entityId: id,
+          details: `Death report ${report.reportNumber} status → ${status}`,
+          region: report.region,
+        })
+        if (['approved', 'rejected', 'registered'].includes(status)) {
+          get().addNotification({
+            type: status === 'registered' ? 'certificate_issued' : status === 'approved' ? 'report_approved' : 'report_rejected',
+            title: status === 'registered' ? 'Death Certificate Issued' : status === 'approved' ? 'Death Report Approved' : 'Death Report Rejected',
+            message: status === 'rejected'
+              ? `Your death report ${report.reportNumber} was rejected. Reason: ${rejectionReason ?? 'See admin notes.'}`
+              : `Death certificate issued for ${report.deceased.firstName} ${report.deceased.lastName} (${report.reportNumber}).`,
+            targetUserId: report.submittedByUserId,
+            entityId: id, entityType: 'report',
+            actionView: 'doctor-dashboard',
+            priority: status === 'rejected' ? 'high' : 'medium',
+          })
+        }
+      },
+
+      registerDeathCertificate: (reportId) => {
+        const { deathReports, deathCertificates, currentUser } = get()
+        if (!currentUser) return null
+        const report = deathReports.find(r => r.id === reportId)
+        if (!report || report.status !== 'approved') return null
+
+        const allCount = deathCertificates.length
+        const lastHash = allCount > 0 ? deathCertificates[allCount - 1].hash : '0'.repeat(64)
+        const regionCode = REGION_CODES[report.region as CameroonRegion] ?? 'NAT'
+        const regionCount = deathCertificates.filter(c => c.region === report.region).length
+
+        const certData = {
+          certificateNumber: `CMR/${regionCode}/DTH/${new Date().getFullYear()}/${(regionCount + 1).toString().padStart(6, '0')}`,
+          reportId,
+          deceased: report.deceased,
+          dateOfDeath: report.dateOfDeath,
+          timeOfDeath: report.timeOfDeath,
+          placeOfDeath: report.placeOfDeath,
+          causeOfDeath: report.causeOfDeath,
+          mannerOfDeath: report.mannerOfDeath,
+          informant: report.informant,
+          reporter: report.reporter,
+          witnesses: report.witnesses,
+          issuedAt: new Date().toISOString(),
+          issuedBy: currentUser.id, issuedByName: currentUser.name,
+          region: report.region, chainIndex: allCount,
+          status: 'active' as const,
+        }
+        const newCert: DeathCertificate = {
+          id: `dcert-${Date.now()}`,
+          ...certData,
+          hash: generateHash(certData, lastHash),
+          previousHash: lastHash,
+        }
+        set(state => ({ deathCertificates: [...state.deathCertificates, newCert] }))
+        get().updateDeathReportStatus(reportId, 'registered', 'Death certificate issued and hash locked.')
+        get().addAudit({
+          userId: currentUser.id, userName: currentUser.name, userRole: currentUser.role,
+          action: 'DEATH_CERTIFICATE_ISSUED', entityType: 'certificate', entityId: newCert.id,
+          details: `Death certificate ${newCert.certificateNumber} issued for ${newCert.deceased.firstName} ${newCert.deceased.lastName}.`,
+          region: newCert.region,
+        })
+        return newCert
+      },
+
+      // ── MARRIAGE MODULE ───────────────────────────────────────────────────────
+
+      addMarriageReport: (data) => {
+        const { marriageReports, currentUser } = get()
+        if (!currentUser) throw new Error('Not authenticated')
+        const seq = marriageReports.length + 1
+        const newReport: MarriageReport = {
+          ...data,
+          id: `mrpt-${Date.now()}`,
+          reportNumber: `CMR-MAR-${new Date().getFullYear()}-${seq.toString().padStart(6, '0')}`,
+          submittedAt: new Date().toISOString(),
+          status: 'pending',
+          adminNotes: '', reviewedBy: '', reviewedAt: '', rejectionReason: '',
+        }
+        set(state => ({ marriageReports: [...state.marriageReports, newReport] }))
+        get().addAudit({
+          userId: currentUser.id, userName: currentUser.name, userRole: currentUser.role,
+          action: 'MARRIAGE_REPORT_SUBMITTED', entityType: 'report', entityId: newReport.id,
+          details: `Marriage report ${newReport.reportNumber} submitted for ${newReport.spouse1.firstName} ${newReport.spouse1.lastName} & ${newReport.spouse2.firstName} ${newReport.spouse2.lastName}`,
+          region: newReport.region,
+        })
+        get().addNotification({
+          type: 'report_submitted',
+          title: 'New Marriage Report Submitted',
+          message: `${currentUser.name} submitted ${newReport.reportNumber} for ${newReport.spouse1.firstName} ${newReport.spouse1.lastName} & ${newReport.spouse2.firstName} ${newReport.spouse2.lastName}. Awaiting review.`,
+          targetRole: 'admin',
+          targetRegion: newReport.region,
+          entityId: newReport.id, entityType: 'report',
+          actionView: 'review-marriage-report', actionParams: { reportId: newReport.id },
+          priority: 'high',
+        })
+        return newReport
+      },
+
+      updateMarriageReportStatus: (id, status, notes, rejectionReason) => {
+        const user = get().currentUser!
+        set(state => ({
+          marriageReports: state.marriageReports.map(r =>
+            r.id === id
+              ? { ...r, status, adminNotes: notes ?? r.adminNotes, rejectionReason: rejectionReason ?? r.rejectionReason, reviewedBy: user.id, reviewedAt: new Date().toISOString() }
+              : r,
+          ),
+        }))
+        const report = get().marriageReports.find(r => r.id === id)!
+        get().addAudit({
+          userId: user.id, userName: user.name, userRole: user.role,
+          action: `MARRIAGE_REPORT_${status.toUpperCase()}`,
+          entityType: 'report', entityId: id,
+          details: `Marriage report ${report.reportNumber} status → ${status}`,
+          region: report.region,
+        })
+        if (['approved', 'rejected', 'registered'].includes(status)) {
+          get().addNotification({
+            type: status === 'registered' ? 'certificate_issued' : status === 'approved' ? 'report_approved' : 'report_rejected',
+            title: status === 'registered' ? 'Marriage Certificate Issued' : status === 'approved' ? 'Marriage Report Approved' : 'Marriage Report Rejected',
+            message: status === 'rejected'
+              ? `Marriage report ${report.reportNumber} was rejected. Reason: ${rejectionReason ?? 'See admin notes.'}`
+              : `Marriage certificate issued for ${report.spouse1.firstName} ${report.spouse1.lastName} & ${report.spouse2.firstName} ${report.spouse2.lastName}.`,
+            targetUserId: report.submittedByUserId,
+            entityId: id, entityType: 'report',
+            actionView: 'judge-dashboard',
+            priority: status === 'rejected' ? 'high' : 'medium',
+          })
+        }
+      },
+
+      registerMarriageCertificate: (reportId) => {
+        const { marriageReports, marriageCertificates, currentUser } = get()
+        if (!currentUser) return null
+        const report = marriageReports.find(r => r.id === reportId)
+        if (!report || report.status !== 'approved') return null
+
+        const allCount = marriageCertificates.length
+        const lastHash = allCount > 0 ? marriageCertificates[allCount - 1].hash : '0'.repeat(64)
+        const regionCode = REGION_CODES[report.region as CameroonRegion] ?? 'NAT'
+        const regionCount = marriageCertificates.filter(c => c.region === report.region).length
+
+        const certData = {
+          certificateNumber: `CMR/${regionCode}/MAR/${new Date().getFullYear()}/${(regionCount + 1).toString().padStart(6, '0')}`,
+          reportId,
+          spouse1: report.spouse1,
+          spouse2: report.spouse2,
+          dateOfMarriage: report.dateOfMarriage,
+          placeOfMarriage: report.placeOfMarriage,
+          typeOfMarriage: report.typeOfMarriage,
+          officiantName: report.officiantName,
+          officiantTitle: report.officiantTitle,
+          witnesses: report.witnesses,
+          issuedAt: new Date().toISOString(),
+          issuedBy: currentUser.id, issuedByName: currentUser.name,
+          region: report.region, chainIndex: allCount,
+          status: 'active' as const,
+        }
+        const newCert: MarriageCertificate = {
+          id: `mcert-${Date.now()}`,
+          ...certData,
+          hash: generateHash(certData, lastHash),
+          previousHash: lastHash,
+        }
+        set(state => ({ marriageCertificates: [...state.marriageCertificates, newCert] }))
+        get().updateMarriageReportStatus(reportId, 'registered', 'Marriage certificate issued and hash locked.')
+        get().addAudit({
+          userId: currentUser.id, userName: currentUser.name, userRole: currentUser.role,
+          action: 'MARRIAGE_CERTIFICATE_ISSUED', entityType: 'certificate', entityId: newCert.id,
+          details: `Marriage certificate ${newCert.certificateNumber} issued for ${newCert.spouse1.firstName} ${newCert.spouse1.lastName} & ${newCert.spouse2.firstName} ${newCert.spouse2.lastName}.`,
+          region: newCert.region,
+        })
+        return newCert
+      },
+
       addAudit: (entry) => {
         const newEntry: AuditEntry = {
           ...entry,
@@ -466,6 +728,6 @@ export const useStore = create<RegistryStore>()(
         }).sort((a, b) => b.timestamp.localeCompare(a.timestamp))
       },
     }),
-    { name: 'bunec-registry-v2' },
+    { name: 'bunec-registry-v3' },
   ),
 )

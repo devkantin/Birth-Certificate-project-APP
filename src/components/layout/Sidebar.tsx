@@ -1,6 +1,7 @@
 import {
   LayoutDashboard, FilePlus, Scale, Search, Shield,
   LogOut, ChevronRight, BookOpen, BarChart2, Baby, Bell, Users, Gavel,
+  Heart, Cross, Globe,
 } from 'lucide-react'
 import { useStore } from '../../store/useStore'
 import type { View } from '../../types'
@@ -14,16 +15,13 @@ interface NavItem {
 }
 
 export function Sidebar() {
-  const { currentUser, currentView, navigate, logout, reports, courtOrders, users, getMyNotifications } = useStore()
+  const { currentUser, currentView, navigate, logout, courtOrders, users, getMyNotifications, deathReports, marriageReports } = useStore()
   if (!currentUser) return null
 
-  const pendingCount = reports.filter(r =>
-    (r.status === 'pending' || r.status === 'under_review') &&
-    (currentUser.role === 'super_admin' || r.reporter.region === currentUser.region)
-  ).length
-
-  const pendingOrderCount = courtOrders.filter(o => o.status === 'pending').length
-  const pendingUserCount  = users.filter(u => (u.status ?? 'active') === 'pending_approval').length
+  const pendingOrderCount   = courtOrders.filter(o => o.status === 'pending').length
+  const pendingUserCount    = users.filter(u => (u.status ?? 'active') === 'pending_approval').length
+  const pendingDeathCount   = deathReports.filter(r => r.status === 'pending' || r.status === 'under_review').length
+  const pendingMarriageCount = marriageReports.filter(r => r.status === 'pending' || r.status === 'under_review').length
 
   const myNotifs = getMyNotifications(currentUser.id, currentUser.role, currentUser.region)
   const unreadCount = myNotifs.filter(n => !n.read).length
@@ -31,15 +29,21 @@ export function Sidebar() {
   const NAV_ITEMS: NavItem[] = [
     { label: 'Dashboard', view: 'doctor-dashboard', icon: <LayoutDashboard size={18} />, roles: ['doctor', 'hospital'], badge: () => unreadCount },
     { label: 'New Birth Report', view: 'submit-report', icon: <FilePlus size={18} />, roles: ['doctor', 'hospital'] },
+    { label: 'New Death Report', view: 'submit-death-report', icon: <Cross size={18} />, roles: ['doctor', 'hospital'] },
     { label: 'Dashboard', view: 'admin-dashboard', icon: <LayoutDashboard size={18} />, roles: ['admin'], badge: () => unreadCount },
+    { label: 'Birth Reports', view: 'review-report', icon: <FilePlus size={18} />, roles: ['admin'] },
+    { label: 'Death Reports', view: 'review-death-report', icon: <Cross size={18} />, roles: ['admin'], badge: () => pendingDeathCount },
+    { label: 'Marriage Reports', view: 'review-marriage-report', icon: <Heart size={18} />, roles: ['admin'], badge: () => pendingMarriageCount },
     { label: 'Verify Certificate', view: 'verify-certificate', icon: <Search size={18} />, roles: ['admin'] },
     { label: 'Analytics', view: 'analytics', icon: <BarChart2 size={18} />, roles: ['admin'] },
     { label: 'Audit Trail', view: 'audit-trail', icon: <BookOpen size={18} />, roles: ['admin'] },
     { label: 'Dashboard', view: 'judge-dashboard', icon: <LayoutDashboard size={18} />, roles: ['judge'], badge: () => unreadCount },
     { label: 'Issue Court Order', view: 'issue-court-order', icon: <Scale size={18} />, roles: ['judge'] },
+    { label: 'Submit Marriage Report', view: 'submit-marriage-report', icon: <Heart size={18} />, roles: ['judge'] },
     { label: 'National Overview', view: 'super-admin-dashboard', icon: <Shield size={18} />, roles: ['super_admin'], badge: () => unreadCount },
     { label: 'Court Orders', view: 'review-court-order', icon: <Gavel size={18} />, roles: ['super_admin'], badge: () => pendingOrderCount },
     { label: 'User Management', view: 'user-management', icon: <Users size={18} />, roles: ['super_admin'], badge: () => pendingUserCount },
+    { label: 'Platform Dashboard', view: 'platform-dashboard', icon: <Globe size={18} />, roles: ['super_admin'] },
     { label: 'Analytics', view: 'analytics', icon: <BarChart2 size={18} />, roles: ['super_admin'] },
     { label: 'Audit Trail', view: 'audit-trail', icon: <BookOpen size={18} />, roles: ['super_admin'] },
     { label: 'Verify Certificate', view: 'verify-certificate', icon: <Search size={18} />, roles: ['super_admin'] },

@@ -139,6 +139,23 @@ export function Landing() {
         </div>
       </section>
 
+      {/* CivilChain Platform Banner */}
+      <section className="bg-gradient-to-r from-gray-900 to-gov-900 py-6 px-6">
+        <div className="max-w-4xl mx-auto flex items-center justify-between gap-4">
+          <div>
+            <p className="text-white font-bold text-sm">Powered by CivilChain Platform</p>
+            <p className="text-white/50 text-xs">The civil registry infrastructure for Africa — deploy for your country</p>
+          </div>
+          <button
+            onClick={() => navigate('platform-landing')}
+            className="shrink-0 px-4 py-2 border border-white/20 rounded-lg text-white text-xs font-semibold hover:bg-white/10 transition flex items-center gap-2"
+          >
+            <Globe size={14} />
+            CivilChain Platform →
+          </button>
+        </div>
+      </section>
+
       {/* Footer */}
       <footer className="bg-[#0a1a35] text-white/40 text-xs text-center py-4">
         © {new Date().getFullYear()} BUNEC — République du Cameroun · Ministère de l'Administration Territoriale
