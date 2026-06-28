@@ -1,0 +1,44 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * { box-sizing: border-box; }
+  body {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    background-color: #f1f5f9;
+    font-family: 'Inter', system-ui, sans-serif;
+  }
+}
+
+@layer utilities {
+  .certificate-border {
+    border: 4px solid #007A33;
+    box-shadow: inset 0 0 0 2px #FCD116, inset 0 0 0 4px #CE1126;
+  }
+  .hash-text {
+    font-family: 'Courier New', Courier, monospace;
+    letter-spacing: 0.05em;
+  }
+  .watermark {
+    position: absolute;
+    opacity: 0.04;
+    font-size: 5rem;
+    font-weight: 900;
+    transform: rotate(-30deg);
+    pointer-events: none;
+    user-select: none;
+    top: 30%;
+    left: 10%;
+  }
+}
+
+/* Print styles for certificate */
+@media print {
+  .no-print { display: none !important; }
+  .print-only { display: block !important; }
+  body { background: white; }
+}
