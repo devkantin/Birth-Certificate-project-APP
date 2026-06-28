@@ -34,6 +34,7 @@ export function Sidebar() {
     { label: 'Birth Reports', view: 'review-report', icon: <FilePlus size={18} />, roles: ['admin'] },
     { label: 'Death Reports', view: 'review-death-report', icon: <Cross size={18} />, roles: ['admin'], badge: () => pendingDeathCount },
     { label: 'Marriage Reports', view: 'review-marriage-report', icon: <Heart size={18} />, roles: ['admin'], badge: () => pendingMarriageCount },
+    { label: 'New Marriage Registration', view: 'submit-marriage-report', icon: <Heart size={18} />, roles: ['admin'] },
     { label: 'Verify Certificate', view: 'verify-certificate', icon: <Search size={18} />, roles: ['admin'] },
     { label: 'Analytics', view: 'analytics', icon: <BarChart2 size={18} />, roles: ['admin'] },
     { label: 'Audit Trail', view: 'audit-trail', icon: <BookOpen size={18} />, roles: ['admin'] },

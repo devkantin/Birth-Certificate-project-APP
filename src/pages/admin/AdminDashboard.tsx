@@ -55,9 +55,14 @@ export function AdminDashboard() {
           title={`Admin — ${currentUser?.region} Region`}
           subtitle={`Officier d'État Civil / Civil Registry Officer · ${currentUser?.name}`}
           actions={
-            <Button variant="outline" onClick={() => navigate('verify-certificate')}>
-              <Search size={16} /> Verify Certificate
-            </Button>
+            <div className="flex gap-2">
+              <Button onClick={() => navigate('submit-marriage-report')}>
+                <Heart size={16} /> Register Marriage
+              </Button>
+              <Button variant="outline" onClick={() => navigate('verify-certificate')}>
+                <Search size={16} /> Verify Certificate
+              </Button>
+            </div>
           }
         />
 

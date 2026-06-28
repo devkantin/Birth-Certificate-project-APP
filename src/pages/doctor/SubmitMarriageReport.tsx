@@ -60,10 +60,14 @@ function SpouseSection({ title, spouse, onChange }: { title: string; spouse: Spo
 }
 
 export function SubmitMarriageReport() {
-  const { currentUser, addMarriageReport, navigate } = useStore()
+  const { currentUser, addMarriageReport, updateMarriageReportStatus, registerMarriageCertificate, navigate } = useStore()
   const [step, setStep] = useState(1)
   const [submitted, setSubmitted] = useState(false)
   const [reportNum, setReportNum] = useState('')
+  const [certNum, setCertNum] = useState('')
+
+  const isAdmin = currentUser?.role === 'admin'
+  const backView = isAdmin ? 'admin-dashboard' : 'judge-dashboard'
 
   const [spouse1, setSpouse1] = useState<SpouseInfo>(emptySpouse)
   const [spouse2, setSpouse2] = useState<SpouseInfo>(emptySpouse)
@@ -87,6 +91,14 @@ export function SubmitMarriageReport() {
       region,
     })
     setReportNum(report.reportNumber)
+
+    // Admin is both submitter and reviewer — auto-approve and issue certificate immediately
+    if (isAdmin) {
+      updateMarriageReportStatus(report.id, 'approved', 'Registered directly by Officier d\'État Civil.')
+      const cert = registerMarriageCertificate(report.id)
+      if (cert) setCertNum(cert.certificateNumber)
+    }
+
     setSubmitted(true)
   }
 
@@ -98,17 +110,45 @@ export function SubmitMarriageReport() {
             <div className="w-16 h-16 rounded-full bg-pink-50 flex items-center justify-center mx-auto mb-4">
               <Heart size={32} className="text-pink-500" />
             </div>
-            <h2 className="text-xl font-bold text-gray-900 mb-2">Marriage Report Submitted</h2>
-            <p className="text-sm text-gray-500 mb-4">Your report has been transmitted to the regional administrator for verification.</p>
-            <div className="bg-gray-50 rounded-xl p-4 mb-6">
-              <p className="text-xs text-gray-500 mb-1">Report Number</p>
-              <p className="font-mono font-bold text-lg text-gray-900">{reportNum}</p>
-            </div>
-            <div className="flex items-center gap-3 bg-green-50 border border-green-100 rounded-xl p-3 mb-4">
-              <CheckCircle size={18} className="text-cm-green shrink-0" />
-              <p className="text-xs text-green-700">Upon approval by the administrator, an immutable marriage certificate will be issued and permanently recorded on the civil registry chain.</p>
-            </div>
-            <Button onClick={() => navigate('judge-dashboard')}>Return to Dashboard</Button>
+
+            {isAdmin ? (
+              <>
+                <h2 className="text-xl font-bold text-gray-900 mb-2">Marriage Certificate Issued</h2>
+                <p className="text-sm text-gray-500 mb-4">The marriage has been registered and a certificate issued immediately as you are the Officier d'État Civil.</p>
+                <div className="bg-gray-50 rounded-xl p-4 mb-3">
+                  <p className="text-xs text-gray-500 mb-1">Report Number</p>
+                  <p className="font-mono font-bold text-gray-900">{reportNum}</p>
+                </div>
+                {certNum && (
+                  <div className="bg-pink-50 border border-pink-100 rounded-xl p-4 mb-4">
+                    <p className="text-xs text-pink-600 mb-1">Certificate Number (On Chain)</p>
+                    <p className="font-mono font-bold text-lg text-gray-900">{certNum}</p>
+                  </div>
+                )}
+                <div className="flex items-center gap-3 bg-green-50 border border-green-100 rounded-xl p-3 mb-6">
+                  <CheckCircle size={18} className="text-cm-green shrink-0" />
+                  <p className="text-xs text-green-700">This certificate is permanently recorded on the civil registry hash chain and cannot be altered without a court order.</p>
+                </div>
+                <div className="flex gap-3 justify-center">
+                  <Button variant="outline" onClick={() => navigate('review-marriage-report')}>View Certificate</Button>
+                  <Button onClick={() => navigate('admin-dashboard')}>Return to Dashboard</Button>
+                </div>
+              </>
+            ) : (
+              <>
+                <h2 className="text-xl font-bold text-gray-900 mb-2">Marriage Report Submitted</h2>
+                <p className="text-sm text-gray-500 mb-4">Your report has been transmitted to the regional administrator for verification.</p>
+                <div className="bg-gray-50 rounded-xl p-4 mb-6">
+                  <p className="text-xs text-gray-500 mb-1">Report Number</p>
+                  <p className="font-mono font-bold text-lg text-gray-900">{reportNum}</p>
+                </div>
+                <div className="flex items-center gap-3 bg-green-50 border border-green-100 rounded-xl p-3 mb-4">
+                  <CheckCircle size={18} className="text-cm-green shrink-0" />
+                  <p className="text-xs text-green-700">Upon approval by the administrator, an immutable marriage certificate will be issued and permanently recorded on the civil registry chain.</p>
+                </div>
+                <Button onClick={() => navigate('judge-dashboard')}>Return to Dashboard</Button>
+              </>
+            )}
           </div>
         </div>
       </Layout>
@@ -119,10 +159,12 @@ export function SubmitMarriageReport() {
     <Layout>
       <div className="p-8 max-w-3xl mx-auto">
         <PageHeader
-          title="Submit Marriage Report / Acte de Mariage"
-          subtitle="Complete all sections. This report will be reviewed by the regional civil registry administrator."
+          title={isAdmin ? 'New Marriage Registration / Enregistrement de Mariage' : 'Submit Marriage Report / Acte de Mariage'}
+          subtitle={isAdmin
+            ? "As Officier d'État Civil, you can register marriages directly. The certificate will be issued immediately upon submission."
+            : 'Complete all sections. This report will be reviewed by the regional civil registry administrator.'}
           actions={
-            <Button variant="ghost" onClick={() => navigate('judge-dashboard')}>
+            <Button variant="ghost" onClick={() => navigate(backView)}>
               <ChevronLeft size={16} /> Back
             </Button>
           }
